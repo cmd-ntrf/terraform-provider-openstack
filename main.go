@@ -17,8 +17,8 @@ func main() {
 	flag.Parse()
 
 	plugin.Serve(&plugin.ServeOpts{
-		Debug:        debugMode,
-		ProviderAddr: providerAddr,
-		ProviderFunc: openstack.Provider,
+		Debug:            debugMode,
+		ProviderAddr:     providerAddr,
+		GRPCProviderFunc: openstack.ProviderServer,
 	})
 }

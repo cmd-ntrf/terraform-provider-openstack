@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/gophercloud/gophercloud/v2"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/terraform-provider-openstack/terraform-provider-openstack/v3/openstack/internal/pathorcontents"
@@ -270,6 +271,43 @@ func testAccPreCheckHypervisor(t *testing.T) {
 func TestUnitProvider(t *testing.T) {
 	if err := Provider().InternalValidate(); err != nil {
 		t.Fatalf("err: %s", err)
+	}
+}
+
+func TestUnitProviderServerActions(t *testing.T) {
+	server := ProviderServer()
+
+	metadata, err := server.GetMetadata(t.Context(), &tfprotov5.GetMetadataRequest{})
+	if err != nil {
+		t.Fatalf("error getting provider metadata: %s", err)
+	}
+
+	foundActionMetadata := false
+	for _, action := range metadata.Actions {
+		if action.TypeName == computeInstanceV2SnapshotActionName {
+			foundActionMetadata = true
+			break
+		}
+	}
+	if !foundActionMetadata {
+		t.Fatalf("expected %q action metadata", computeInstanceV2SnapshotActionName)
+	}
+
+	providerSchema, err := server.GetProviderSchema(t.Context(), &tfprotov5.GetProviderSchemaRequest{})
+	if err != nil {
+		t.Fatalf("error getting provider schema: %s", err)
+	}
+	if len(providerSchema.Diagnostics) != 0 {
+		t.Fatalf("unexpected provider schema diagnostics: %#v", providerSchema.Diagnostics)
+	}
+
+	actionSchema, ok := providerSchema.ActionSchemas[computeInstanceV2SnapshotActionName]
+	if !ok {
+		t.Fatalf("expected %q action schema", computeInstanceV2SnapshotActionName)
+	}
+
+	if actionSchema.Schema == nil || actionSchema.Schema.Block == nil {
+		t.Fatalf("expected %q action schema block", computeInstanceV2SnapshotActionName)
 	}
 }
 
